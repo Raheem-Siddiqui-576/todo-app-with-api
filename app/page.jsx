@@ -3,90 +3,118 @@ import { useState, useEffect } from "react"
 import axios from "axios"
 
 function Page() {
-  let [userData, setUserData] = useState([])
-  let [inp, setInp] = useState("")
-  let [flag, setFlag] = useState(true)
-  let [id, setId] = useState(0)
-  
-  // Dark/Light mode ke liye 
-  let [isDark, setIsDark] = useState(true)
+  // ✅ States
+  const [userData, setUserData] = useState([])
+  const [inp, setInp] = useState("")
+  const [flag, setFlag] = useState(true)  // true = Add mode, false = Edit mode
+  const [editId, setEditId] = useState(0)
 
-  //  GET - Data fetch
+  // ✅ GET - Fetch all users on page load
   useEffect(() => {
-    axios.get("http://localhost:3001/api/users")
+    fetchUsers()
+  }, [])
+
+  const fetchUsers = () => {
+    axios.get("https://todo-app-with-api-eight.vercel.app/api/users")
       .then((response) => {
         setUserData(response.data.data)
       })
-      .catch((error) => console.log(error))
-  }, [])
+      .catch((error) => console.log("❌ Fetch Error:", error))
+  }
 
-  // POST Add product
-  let addProduct = () => {
-    if (!inp.trim()) return alert("Please enter a task!")
-    setInp("")
-    axios.post("http://localhost:3001/api/users", {
-      id: 0,
-      name: inp
-    }).then((response) => {
+  // ✅ POST - Add new task
+  const addProduct = () => {
+    if (!inp.trim()) {
+      alert("⚠️ Please enter a task!")
+      return
+    }
+    
+    axios.post("https://todo-app-with-api-eight.vercel.app/api/users", {
+      name: inp.trim()
+    })
+    .then((response) => {
       setUserData(response.data.data)
-    }).catch((error) => {
-      console.log(error)
+      setInp("")  // ✅ Clear input
+    })
+    .catch((error) => {
+      console.log("❌ Add Error:", error)
+      alert("⚠️ Failed to add task!")
     })
   }
 
-  // Edit - Edit mode
-  let editFun = (index, id) => {
-    setId(id)
+  // ✅ Edit - Enter edit mode
+  const editFun = (index, id) => {
+    setEditId(id)
     setInp(userData[index].name)
-    setFlag(false)
+    setFlag(false)  // ✅ Switch to update mode
   }
 
-  //  PUT Update product
-  let updateFun = () => {
-    if (!inp.trim()) return alert("Please enter a task!")
-    setFlag(true)
-    axios.put(`http://localhost:3001/api/users`, {
-      id: id,
-      name: inp
-    }).then((res) => {
-      setUserData(res.data.data)
+  // ✅ PUT - Update task
+  const updateFun = () => {
+    if (!inp.trim()) {
+      alert("⚠️ Please enter a task!")
+      return
+    }
+    
+    axios.put("https://todo-app-with-api-eight.vercel.app/api/users", {
+      id: editId,
+      name: inp.trim()
+    })
+    .then((response) => {
+      setUserData(response.data.data)
       setInp("")
-    }).catch((error) => console.log(error))
+      setFlag(true)  // ✅ Switch back to add mode
+    })
+    .catch((error) => {
+      console.log("❌ Update Error:", error)
+      alert("⚠️ Failed to update task!")
+    })
   }
 
-  // DELETE Delete product
-  let deleteFun = (currentId) => {
-    axios.delete(`http://localhost:3001/api/users`, {
-      data: {
-        id: currentId
-      }
-    }).then((res) => {
-      setUserData(res.data.data)
-    }).catch((error) => console.log(error))
+  // ✅ DELETE - Delete task
+  const deleteFun = (currentId) => {
+    if (!confirm("⚠️ Are you sure you want to delete this task?")) {
+      return
+    }
+    
+    axios.delete("https://todo-app-with-api-eight.vercel.app/api/users", {
+      data: { id: currentId }
+    })
+    .then((response) => {
+      setUserData(response.data.data)
+    })
+    .catch((error) => {
+      console.log("❌ Delete Error:", error)
+      alert("⚠️ Failed to delete task!")
+    })
+  }
+
+  // ✅ Handle Enter key press
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter") {
+      flag ? addProduct() : updateFun()
+    }
   }
 
   return (
     <div style={styles.container}>
-
+      {/* ✅ Header */}
       <div style={styles.header}>
         <h1 style={styles.title}>📋 My Todo List</h1>
         <p style={styles.subtitle}>Stay organized, stay productive!</p>
-        <p style={styles.count}>Total Tasks: {userData.length}</p>
+        <p style={styles.count}>📊 Total Tasks: {userData.length}</p>
       </div>
 
+      {/* ✅ Input Section */}
       <div style={styles.inputSection}>
         <div style={styles.inputWrapper}>
           <input
             type="text"
             value={inp}
             onChange={(e) => setInp(e.target.value)}
+            onKeyDown={handleKeyDown}
             placeholder={flag ? "✏️ Add a new task..." : "✏️ Update your task..."}
             style={styles.input}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                flag ? addProduct() : updateFun()
-              }
-            }}
           />
           <button
             onClick={flag ? addProduct : updateFun}
@@ -101,8 +129,20 @@ function Page() {
             {flag ? "➕ Add Task" : "🔄 Update Task"}
           </button>
         </div>
+        {!flag && (
+          <button
+            onClick={() => {
+              setFlag(true)
+              setInp("")
+            }}
+            style={styles.cancelBtn}
+          >
+            ❌ Cancel
+          </button>
+        )}
       </div>
 
+      {/* ✅ Task List */}
       <div style={styles.listContainer}>
         {userData.length === 0 ? (
           <div style={styles.emptyState}>
@@ -110,64 +150,62 @@ function Page() {
             <p style={styles.emptyText}>No tasks yet! Add your first task above.</p>
           </div>
         ) : (
-          userData.map((item, index) => {
-            return (
-              <div
-                key={index}
-                style={styles.taskCard}
-                onMouseEnter={(e) => {
-                  e.target.style.transform = "translateX(5px)"
-                  e.target.style.boxShadow = "0 8px 20px rgba(0,0,0,0.2)"
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.transform = "translateX(0)"
-                  e.target.style.boxShadow = "0 4px 12px rgba(0,0,0,0.1)"
-                }}
-              >
-                <div style={styles.taskContent}>
-                  <span style={styles.taskId}>#{item.id}</span>
-                  <span style={styles.taskName}>{item.name}</span>
-                </div>
-
-                <div style={styles.taskActions}>
-                  <button
-                    onClick={() => editFun(index, item.id)}
-                    style={styles.editBtn}
-                    onMouseEnter={(e) => {
-                      e.target.style.backgroundColor = "#2563eb"
-                      e.target.style.color = "white"
-                    }}
-                    onMouseLeave={(e) => {
-                      e.target.style.backgroundColor = "transparent"
-                      e.target.style.color = "#2563eb"
-                    }}
-                  >
-                    ✏️ Edit
-                  </button>
-                  <button
-                    onClick={() => deleteFun(item.id)}
-                    style={styles.deleteBtn}
-                    onMouseEnter={(e) => {
-                      e.target.style.backgroundColor = "#dc2626"
-                      e.target.style.color = "white"
-                    }}
-                    onMouseLeave={(e) => {
-                      e.target.style.backgroundColor = "transparent"
-                      e.target.style.color = "#dc2626"
-                    }}
-                  >
-                    🗑️ Delete
-                  </button>
-                </div>
+          userData.map((item, index) => (
+            <div
+              key={item.id}
+              style={styles.taskCard}
+              onMouseEnter={(e) => {
+                e.target.style.transform = "translateX(5px)"
+                e.target.style.boxShadow = "0 8px 25px rgba(0,0,0,0.3)"
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.transform = "translateX(0)"
+                e.target.style.boxShadow = "0 4px 15px rgba(0,0,0,0.15)"
+              }}
+            >
+              <div style={styles.taskContent}>
+                 <span style={styles.taskName}>{item.name}</span>
               </div>
-            )
-          })
+
+              <div style={styles.taskActions}>
+                <button
+                  onClick={() => editFun(index, item.id)}
+                  style={styles.editBtn}
+                  onMouseEnter={(e) => {
+                    e.target.style.backgroundColor = "#2563eb"
+                    e.target.style.color = "white"
+                  }}
+                  onMouseLeave={(e) => {
+                    e.target.style.backgroundColor = "transparent"
+                    e.target.style.color = "#2563eb"
+                  }}
+                >
+                  ✏️ Edit
+                </button>
+                <button
+                  onClick={() => deleteFun(item.id)}
+                  style={styles.deleteBtn}
+                  onMouseEnter={(e) => {
+                    e.target.style.backgroundColor = "#dc2626"
+                    e.target.style.color = "white"
+                  }}
+                  onMouseLeave={(e) => {
+                    e.target.style.backgroundColor = "transparent"
+                    e.target.style.color = "#dc2626"
+                  }}
+                >
+                  🗑️ Delete
+                </button>
+              </div>
+            </div>
+          ))
         )}
       </div>
     </div>
   )
 }
 
+// ✅ Professional UI Styles
 const styles = {
   container: {
     minHeight: "100vh",
@@ -260,6 +298,18 @@ const styles = {
     transition: "all 0.3s ease",
     boxShadow: "0 4px 15px rgba(245, 158, 11, 0.4)"
   },
+  cancelBtn: {
+    marginTop: "10px",
+    padding: "8px 20px",
+    backgroundColor: "transparent",
+    color: "#ef4444",
+    border: "1.5px solid #ef4444",
+    borderRadius: "10px",
+    fontSize: "0.9rem",
+    fontWeight: "500",
+    cursor: "pointer",
+    transition: "all 0.3s ease"
+  },
   listContainer: {
     width: "100%",
     maxWidth: "600px",
@@ -276,7 +326,7 @@ const styles = {
     borderRadius: "14px",
     transition: "all 0.3s ease",
     border: "1px solid #334155",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+    boxShadow: "0 4px 15px rgba(0,0,0,0.15)",
     cursor: "default"
   },
   taskContent: {

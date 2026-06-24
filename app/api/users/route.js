@@ -1,67 +1,115 @@
-import { NextResponse } from "next/server"
-const user = [
-    {   id :1,
-        name: "chair",
-        
-    },
-    {
-        id:2,
-        name: "table",
-        
-    },
-    {
-        id:3,
-        name: "laptop",
-        
-    },
-    {
-        id:4,
-        name: "mobile",
-        
+import { NextResponse } from "next/server";
+
+let user = [
+  { id: 1, name: "chair" },
+  { id: 2, name: "table" },
+  { id: 3, name: "laptop" },
+  { id: 4, name: "mobile" },
+];
+
+let idCounter = 5;
+
+// GET
+export async function GET() {
+  return NextResponse.json({
+    success: true,
+    data: user,
+  });
+}
+
+// POST
+export async function POST(request) {
+  try {
+    const body = await request.json();
+
+    if (!body.name?.trim()) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Name required",
+        },
+        { status: 400 }
+      );
     }
-]
 
-export async function GET(){
+    const newUser = {
+      id: idCounter++,
+      name: body.name.trim(),
+    };
+
+    user.unshift(newUser);
+
     return NextResponse.json({
-        success:true,
-        message:"fetching user successfully",
-        data:user
-    })
+      success: true,
+      data: user,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Error",
+      },
+      { status: 500 }
+    );
+  }
 }
-export async function POST(request){
-const body =await request.json()
 
-user.unshift({
-  id:user.length+1,
-  name:body.name
-})
-return NextResponse.json({
-  success:true,
-  message:"User Add successfully",
-  data:user
-})
-}
+// PUT
 export async function PUT(request) {
- const body=await request.json() 
-  let index=user.findIndex((item)=>{
-    return item.id==body.id
-  })
-  user[index].name=body.name
-  return NextResponse.json({
-    success:true,
-    message:"product updated successfully",
-    data:user
-  })
-  
+  try {
+    const body = await request.json();
+
+    const userId = Number(body.id);
+
+    const index = user.findIndex((item) => item.id === userId);
+
+    if (index === -1) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "User not found",
+        },
+        { status: 404 }
+      );
+    }
+
+    user[index].name = body.name;
+
+    return NextResponse.json({
+      success: true,
+      data: user,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Error",
+      },
+      { status: 500 }
+    );
+  }
 }
-export async function DELETE(request){
-  const body= await request.json()
-  console.log(body.id)
-  let index=user.findIndex((item)=>item.id==body.id)
-  user.splice(index,1)
-  return NextResponse.json({
-    success:true,
-    message:"product delete successfully",
-    data:user
-  })
+
+// DELETE
+export async function DELETE(request) {
+  try {
+    const body = await request.json();
+
+    const userId = Number(body.id);
+
+    user = user.filter((item) => item.id !== userId);
+
+    return NextResponse.json({
+      success: true,
+      data: user,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Error",
+      },
+      { status: 500 }
+    );
+  }
 }
